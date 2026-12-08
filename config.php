@@ -26,7 +26,10 @@ define('DB_PASS', getenv('MYSQLPASSWORD') ?: '');
 // Kode OTP hanya dikirim ke email, tidak pernah ditampilkan di layar. Pilih salah satu:
 // 'gmail' : kode dikirim lewat SMTP Gmail langsung (butuh GMAIL_USER dan GMAIL_APP_PASSWORD). Cocok untuk XAMPP/localhost. Tidak jalan di InfinityFree.
 // 'relay' : kode dikirim lewat Google Apps Script (HTTPS). Cocok untuk InfinityFree karena SMTP diblokir.
-const OTP_MODE          = 'gmail';
+// Di Railway bisa diganti lewat variabel OTP_MODE. 'brevo' : kirim lewat API HTTPS Brevo (BREVO_API_KEY dan BREVO_SENDER_EMAIL).
+define('OTP_MODE', getenv('OTP_MODE') ?: 'gmail');
+define('BREVO_API_KEY', getenv('BREVO_API_KEY') ?: '');
+define('BREVO_SENDER_EMAIL', getenv('BREVO_SENDER_EMAIL') ?: '');
 
 // Mode 'relay': URL web app Google Apps Script (berakhiran /exec) dan token rahasia.
 // RELAY_TOKEN harus sama persis dengan TOKEN di skrip Apps Script.
@@ -113,6 +116,33 @@ function samarkan_email(string $e): string {
 // Kirim email lewat SMTP Gmail (SSL port 465) tanpa library tambahan. Butuh ekstensi openssl (aktif di XAMPP/Laragon).
 // Mengembalikan [berhasil(bool), pesan_galat(string)]
 function kirim_email(string $tujuan, string $subjek, string $isi, ?string $html = null): array {
+    if (OTP_MODE === 'brevo') {
+        if (!function_exists('curl_init')) return [false, 'Ekstensi cURL tidak aktif di server.'];
+        if (BREVO_API_KEY === '' || BREVO_SENDER_EMAIL === '') return [false, 'BREVO_API_KEY / BREVO_SENDER_EMAIL belum diisi.'];
+        $ch = curl_init('https://api.brevo.com/v3/smtp/email');
+        curl_setopt_array($ch, [
+            CURLOPT_POST           => true,
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_CONNECTTIMEOUT => 10,
+            CURLOPT_TIMEOUT        => 25,
+            CURLOPT_HTTPHEADER     => ['accept: application/json', 'content-type: application/json', 'api-key: '.BREVO_API_KEY],
+            CURLOPT_POSTFIELDS     => json_encode([
+                'sender'      => ['name' => GMAIL_NAMA, 'email' => BREVO_SENDER_EMAIL],
+                'to'          => [['email' => $tujuan]],
+                'subject'     => $subjek,
+                'textContent' => $isi,
+                'htmlContent' => $html ?: nl2br(h($isi)),
+            ]),
+        ]);
+        $res = curl_exec($ch);
+        $err = curl_error($ch);
+        $kode = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        curl_close($ch);
+        if ($res === false) return [false, 'Gagal menghubungi Brevo: '.$err];
+        if ($kode >= 200 && $kode < 300) return [true, ''];
+        error_log('Brevo HTTP '.$kode.': '.$res);
+        return [false, 'Brevo menolak pengiriman (HTTP '.$kode.'). Periksa API key dan pengirim terverifikasi.'];
+    }
     if (OTP_MODE === 'relay') {
         if (!function_exists('curl_init')) return [false, 'Ekstensi cURL tidak aktif di server.'];
         $ch = curl_init(RELAY_URL);
@@ -138,7 +168,7 @@ function kirim_email(string $tujuan, string $subjek, string $isi, ?string $html 
         if (trim((string)$res) === 'DENIED') return [false, 'Token relay salah. Samakan RELAY_TOKEN dengan TOKEN di Apps Script.'];
         return trim((string)$res) === 'OK' ? [true, ''] : [false, 'Layanan email tidak merespons dengan benar. Periksa RELAY_URL dan deployment Apps Script.'];
     }
-    if (OTP_MODE !== 'gmail') return [false, "OTP_MODE di config.php harus 'gmail' atau 'relay'."];
+    if (OTP_MODE !== 'gmail') return [false, "OTP_MODE di config.php harus 'brevo', 'gmail' atau 'relay'."];
     if (GMAIL_USER === '' || GMAIL_APP_PASSWORD === '') return [false, 'GMAIL_USER / GMAIL_APP_PASSWORD belum diisi di config.php.'];
 
     $sandi = str_replace(' ', '', GMAIL_APP_PASSWORD);
