@@ -69,7 +69,6 @@ include '_atas.php';
       <div class="baris-otp"><input id="email" name="email" type="email" maxlength="100" required placeholder="nama@gmail.com" autocomplete="email" inputmode="email">
         <button type="button" class="btn" id="kirimOtp">Kirim kode</button></div>
       <div class="otp-box" id="otpBox" hidden>
-        <p class="demo" id="demoBox" hidden>Mode demo: kode OTP Anda <b id="demoKode"></b></p>
         <label for="otp" style="margin-top:0">Masukkan 6 digit kode dari email Anda</label>
         <div class="baris-otp"><input id="otp" inputmode="numeric" maxlength="6" placeholder="------" autocomplete="one-time-code">
           <button type="button" class="btn" id="cekOtp">Verifikasi</button></div>
