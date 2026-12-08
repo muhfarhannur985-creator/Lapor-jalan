@@ -29,7 +29,7 @@ define('DB_PASS', env('MYSQLPASSWORD', ''));
 // Kode OTP hanya dikirim ke email, tidak pernah ditampilkan di layar. Pilih salah satu:
 // 'gmail' : kode dikirim lewat SMTP Gmail langsung (butuh GMAIL_USER dan GMAIL_APP_PASSWORD). Cocok untuk XAMPP/localhost. Tidak jalan di InfinityFree.
 // 'relay' : kode dikirim lewat Google Apps Script (HTTPS). Cocok untuk InfinityFree karena SMTP diblokir.
-define('OTP_MODE', env('OTP_MODE', 'gmail'));
+define('OTP_MODE', strtolower(trim(env('OTP_MODE', 'gmail'), " \t\n\r\"'")));   // abaikan spasi, kutip, huruf besar
 
 // Mode 'relay': URL web app Google Apps Script (berakhiran /exec) dan token rahasia.
 // RELAY_TOKEN harus sama persis dengan TOKEN di skrip Apps Script.
@@ -147,7 +147,7 @@ function kirim_email(string $tujuan, string $subjek, string $isi, ?string $html 
         if (trim((string)$res) === 'DENIED') return [false, 'Token relay salah. Samakan RELAY_TOKEN dengan TOKEN di Apps Script.'];
         return trim((string)$res) === 'OK' ? [true, ''] : [false, 'Layanan email tidak merespons dengan benar. Periksa RELAY_URL dan deployment Apps Script.'];
     }
-    if (OTP_MODE !== 'gmail') return [false, "OTP_MODE di config.php harus 'gmail' atau 'relay'."];
+    if (OTP_MODE !== 'gmail') return [false, "OTP_MODE harus 'gmail' atau 'relay', tetapi yang terbaca: '".OTP_MODE."'. Periksa Variables di Railway."];
     if (GMAIL_USER === '' || GMAIL_APP_PASSWORD === '') return [false, 'GMAIL_USER / GMAIL_APP_PASSWORD belum diisi di config.php.'];
 
     $sandi = str_replace(' ', '', GMAIL_APP_PASSWORD);
