@@ -4,6 +4,9 @@
 // =====================================================================
 date_default_timezone_set('Asia/Makassar');
 
+// Baca pengaturan dari Environment Variables (Railway). Bila kosong, pakai nilai bawaan (XAMPP/localhost).
+function env(string $k, string $bawaan = ''): string { $v = getenv($k); return ($v === false || $v === '') ? $bawaan : $v; }
+
 $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https';
 session_set_cookie_params(['httponly' => true, 'samesite' => 'Lax', 'secure' => $https]);
 session_start();
@@ -15,25 +18,27 @@ const APP_TAGLINE = 'Lapor. Pantau. Tuntas.';
 
 // ---------- Database: XAMPP / Laragon (localhost) ----------
 // Untuk hosting InfinityFree, ganti dengan data dari menu MySQL Databases.
-const DB_HOST = 'localhost';
-const DB_NAME = 'laporjalan1';
-const DB_USER = 'root';
-const DB_PASS = '';
+// Di Railway: tambahkan MySQL, variabel MYSQLHOST, MYSQLPORT, MYSQLDATABASE, MYSQLUSER, MYSQLPASSWORD terbaca otomatis.
+define('DB_HOST', env('MYSQLHOST', 'localhost'));
+define('DB_PORT', env('MYSQLPORT', '3306'));
+define('DB_NAME', env('MYSQLDATABASE', 'laporjalan1'));
+define('DB_USER', env('MYSQLUSER', 'root'));
+define('DB_PASS', env('MYSQLPASSWORD', ''));
 
 // ---------- Verifikasi Email / Gmail (OTP) ----------
 // Kode OTP hanya dikirim ke email, tidak pernah ditampilkan di layar. Pilih salah satu:
 // 'gmail' : kode dikirim lewat SMTP Gmail langsung (butuh GMAIL_USER dan GMAIL_APP_PASSWORD). Cocok untuk XAMPP/localhost. Tidak jalan di InfinityFree.
 // 'relay' : kode dikirim lewat Google Apps Script (HTTPS). Cocok untuk InfinityFree karena SMTP diblokir.
-const OTP_MODE          = 'gmail';
+define('OTP_MODE', env('OTP_MODE', 'gmail'));
 
 // Mode 'relay': URL web app Google Apps Script (berakhiran /exec) dan token rahasia.
 // RELAY_TOKEN harus sama persis dengan TOKEN di skrip Apps Script.
-const RELAY_URL         = '';
-const RELAY_TOKEN       = '';
+define('RELAY_URL', env('RELAY_URL'));
+define('RELAY_TOKEN', env('RELAY_TOKEN'));
 
 // Mode 'gmail' saja (kosongkan kalau memakai 'relay').
-const GMAIL_USER        = '';
-const GMAIL_APP_PASSWORD = '';
+define('GMAIL_USER', env('GMAIL_USER'));
+define('GMAIL_APP_PASSWORD', env('GMAIL_APP_PASSWORD'));
 const GMAIL_NAMA        = 'LaporJalan Makassar';   // nama pengirim yang tampil di kotak masuk
 const OTP_MASA_BERLAKU  = 300;                // detik (5 menit)
 const OTP_MAKS_SALAH    = 5;                  // salah kode maksimal per permintaan
@@ -56,7 +61,13 @@ function db(): PDO {
     static $pdo;
     if (!$pdo) {
         $opt = [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC];
-        $pdo = new PDO('mysql:host='.DB_HOST.';dbname='.DB_NAME.';charset=utf8mb4', DB_USER, DB_PASS, $opt);
+        try {
+            $pdo = new PDO('mysql:host='.DB_HOST.';port='.DB_PORT.';dbname='.DB_NAME.';charset=utf8mb4', DB_USER, DB_PASS, $opt);
+        } catch (PDOException $e) {
+            error_log('[LaporJalan] Koneksi database gagal: '.$e->getMessage());   // tampil di Railway Logs
+            http_response_code(500);
+            exit('Koneksi database gagal. Periksa pengaturan database di server.');
+        }
     }
     return $pdo;
 }
