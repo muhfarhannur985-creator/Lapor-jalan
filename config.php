@@ -15,10 +15,12 @@ const APP_TAGLINE = 'Lapor. Pantau. Tuntas.';
 
 // ---------- Database: XAMPP / Laragon (localhost) ----------
 // Untuk hosting InfinityFree, ganti dengan data dari menu MySQL Databases.
-const DB_HOST = 'localhost';
-const DB_NAME = 'laporjalan1';
-const DB_USER = 'root';
-const DB_PASS = '';
+// Di Railway dibaca dari variabel MYSQLHOST/MYSQLPORT/MYSQLDATABASE/MYSQLUSER/MYSQLPASSWORD.
+define('DB_HOST', getenv('MYSQLHOST') ?: 'localhost');
+define('DB_PORT', getenv('MYSQLPORT') ?: '3306');
+define('DB_NAME', getenv('MYSQLDATABASE') ?: 'laporjalan1');
+define('DB_USER', getenv('MYSQLUSER') ?: 'root');
+define('DB_PASS', getenv('MYSQLPASSWORD') ?: '');
 
 // ---------- Verifikasi Email / Gmail (OTP) ----------
 // 'demo'  : kode OTP DITAMPILKAN di layar. Untuk presentasi/localhost. JANGAN dipakai untuk publik.
@@ -51,7 +53,11 @@ function db(): PDO {
     static $pdo;
     if (!$pdo) {
         $opt = [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC];
-        $pdo = new PDO('mysql:host='.DB_HOST.';dbname='.DB_NAME.';charset=utf8mb4', DB_USER, DB_PASS, $opt);
+        $pdo = new PDO('mysql:host='.DB_HOST.';port='.DB_PORT.';dbname='.DB_NAME.';charset=utf8mb4', DB_USER, DB_PASS, $opt);
+        // Pasang skema otomatis pada database kosong (mis. database baru di Railway).
+        if (!$pdo->query("SHOW TABLES LIKE 'laporan'")->fetch()) {
+            $pdo->exec(file_get_contents(__DIR__.'/database.sql'));
+        }
     }
     return $pdo;
 }
