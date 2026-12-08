@@ -1,0 +1,5 @@
+# Folder foto: larang eksekusi/unduhan file skrip dan daftar isi folder
+Options -Indexes
+<FilesMatch "\.(php|phtml|php[0-9]|phar|pl|py|cgi|sh)$">
+  Require all denied
+</FilesMatch>
