@@ -105,7 +105,6 @@ fieldset{border:0;padding:0;margin:14px 0 0}legend{font-weight:600;font-size:.9r
 .baris-otp{display:flex;gap:10px}.baris-otp input{flex:1}.baris-otp .btn{flex:none;padding:.7em 1.1em;font-size:.9rem}
 .otp-box{margin-top:12px;padding:16px;border-radius:14px;background:#FFF8E6;border:1px solid #F4D98E}
 .otp-box[hidden]{display:none}
-.otp-box .demo{font-size:.9rem;margin:0 0 10px;color:#7A5200}.otp-box .demo b{font:800 1.4rem var(--f-judul);letter-spacing:.2em;color:var(--navy)}
 #otp-info{font-size:.9rem;margin:8px 0 0}#otp-info.err{color:#B3282B}#otp-info.ok{color:#0F7A3E}
 .terverifikasi{display:inline-flex;align-items:center;gap:8px;margin-top:10px;padding:.5em 1em;border-radius:999px;background:#E8F7EE;color:#0F6B38;font-weight:700;border:1px solid #A6DDBB}
 .terverifikasi[hidden]{display:none}
