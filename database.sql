@@ -45,6 +45,16 @@ CREATE TABLE IF NOT EXISTS verifikasi_email (
   INDEX (email)
 ) ENGINE=InnoDB;
 
+CREATE TABLE IF NOT EXISTS pemulihan_sandi (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  petugas_id INT NOT NULL,
+  kode_hash VARCHAR(255) NOT NULL,        -- hash kode pemulihan sekali pakai (dikirim ke email admin)
+  kadaluarsa DATETIME NOT NULL,
+  percobaan TINYINT NOT NULL DEFAULT 0,
+  dibuat DATETIME NOT NULL,
+  INDEX (petugas_id)
+) ENGINE=InnoDB;
+
 CREATE TABLE IF NOT EXISTS percobaan (
   id INT AUTO_INCREMENT PRIMARY KEY,
   jenis VARCHAR(20) NOT NULL,
