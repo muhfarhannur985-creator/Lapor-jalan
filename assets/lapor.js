@@ -77,13 +77,11 @@ $('kirimOtp').onclick = async () => {
     pesan(d.pesan, d.ok ? 'ok' : 'err');
 
     // ---- Log status pengiriman email ke Console DevTools ----
-    if (d.ok && d.mode === 'gmail') console.log('[OTP] ✅ Email BERHASIL terkirim ke', email.value);
-    else if (d.ok) console.warn('[OTP] Mode "' + d.mode + '": email TIDAK dikirim sungguhan (ubah OTP_MODE ke \'gmail\' di config.php).');
+    if (d.ok) console.log('[OTP] ✅ Email BERHASIL terkirim ke', email.value);
     else console.error('[OTP] ❌ Email GAGAL terkirim:', d.pesan);
 
     if (d.ok) {
       $('otpBox').hidden = false; $('otp').focus();
-      $('demoBox').hidden = !d.kode_demo; if (d.kode_demo) $('demoKode').textContent = d.kode_demo;
       let sisa = 60; const awal = $('kirimOtp');
       const tik = setInterval(() => { awal.textContent = 'Kirim ulang (' + --sisa + ')';
         if (sisa <= 0) { clearInterval(tik); awal.textContent = 'Kirim ulang'; awal.disabled = terverifikasi; } }, 1000);
