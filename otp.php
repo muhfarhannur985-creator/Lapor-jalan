@@ -29,8 +29,7 @@ if ($aksi === 'kirim') {
     db()->prepare('INSERT INTO verifikasi_email (email,kode_hash,kadaluarsa,dibuat) VALUES (?,?,?,?)')
         ->execute([$email, password_hash($kode, PASSWORD_DEFAULT), date('Y-m-d H:i:s', time() + OTP_MASA_BERLAKU), date('Y-m-d H:i:s')]);
     unset($_SESSION['email_ok']);
-    $res = ['ok' => true, 'pesan' => 'Kode dikirim ke email '.samarkan_email($email).'. Cek juga folder Spam.', 'mode' => OTP_MODE];
-    if (OTP_MODE === 'demo') $res['kode_demo'] = $kode;   // hanya mode demo
+    $res = ['ok' => true, 'pesan' => 'Kode dikirim ke email '.samarkan_email($email).'. Cek juga folder Spam.'];
     balas($res);
 }
 
