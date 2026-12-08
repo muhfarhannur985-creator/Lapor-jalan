@@ -15,25 +15,23 @@ const APP_TAGLINE = 'Lapor. Pantau. Tuntas.';
 
 // ---------- Database: XAMPP / Laragon (localhost) ----------
 // Untuk hosting InfinityFree, ganti dengan data dari menu MySQL Databases.
-// Di Railway dibaca dari variabel MYSQLHOST/MYSQLPORT/MYSQLDATABASE/MYSQLUSER/MYSQLPASSWORD.
-define('DB_HOST', getenv('MYSQLHOST') ?: 'localhost');
-define('DB_PORT', getenv('MYSQLPORT') ?: '3306');
-define('DB_NAME', getenv('MYSQLDATABASE') ?: 'laporjalan1');
-define('DB_USER', getenv('MYSQLUSER') ?: 'root');
-define('DB_PASS', getenv('MYSQLPASSWORD') ?: '');
+const DB_HOST = 'localhost';
+const DB_NAME = 'laporjalan1';
+const DB_USER = 'root';
+const DB_PASS = '';
 
 // ---------- Verifikasi Email / Gmail (OTP) ----------
-// 'demo'  : kode OTP DITAMPILKAN di layar. Untuk presentasi/localhost. JANGAN dipakai untuk publik.
+// Kode OTP hanya dikirim ke email, tidak pernah ditampilkan di layar. Pilih salah satu:
+// 'gmail' : kode dikirim lewat SMTP Gmail langsung (butuh GMAIL_USER dan GMAIL_APP_PASSWORD). Cocok untuk XAMPP/localhost. Tidak jalan di InfinityFree.
 // 'relay' : kode dikirim lewat Google Apps Script (HTTPS). Cocok untuk InfinityFree karena SMTP diblokir.
-// 'gmail' : kode dikirim lewat SMTP Gmail langsung (butuh GMAIL_USER dan GMAIL_APP_PASSWORD). Tidak jalan di InfinityFree.
-const OTP_MODE          = 'demo';
+const OTP_MODE          = 'gmail';
 
 // Mode 'relay': URL web app Google Apps Script (berakhiran /exec) dan token rahasia.
 // RELAY_TOKEN harus sama persis dengan TOKEN di skrip Apps Script.
 const RELAY_URL         = '';
 const RELAY_TOKEN       = '';
 
-// Mode 'gmail' saja (kosongkan kalau memakai 'relay' atau 'demo').
+// Mode 'gmail' saja (kosongkan kalau memakai 'relay').
 const GMAIL_USER        = '';
 const GMAIL_APP_PASSWORD = '';
 const GMAIL_NAMA        = 'LaporJalan Makassar';   // nama pengirim yang tampil di kotak masuk
@@ -53,11 +51,7 @@ function db(): PDO {
     static $pdo;
     if (!$pdo) {
         $opt = [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC];
-        $pdo = new PDO('mysql:host='.DB_HOST.';port='.DB_PORT.';dbname='.DB_NAME.';charset=utf8mb4', DB_USER, DB_PASS, $opt);
-        // Pasang skema otomatis pada database kosong (mis. database baru di Railway).
-        if (!$pdo->query("SHOW TABLES LIKE 'laporan'")->fetch()) {
-            $pdo->exec(file_get_contents(__DIR__.'/database.sql'));
-        }
+        $pdo = new PDO('mysql:host='.DB_HOST.';dbname='.DB_NAME.';charset=utf8mb4', DB_USER, DB_PASS, $opt);
     }
     return $pdo;
 }
@@ -137,7 +131,7 @@ function kirim_email(string $tujuan, string $subjek, string $isi, ?string $html 
         if (trim((string)$res) === 'DENIED') return [false, 'Token relay salah. Samakan RELAY_TOKEN dengan TOKEN di Apps Script.'];
         return trim((string)$res) === 'OK' ? [true, ''] : [false, 'Layanan email tidak merespons dengan benar. Periksa RELAY_URL dan deployment Apps Script.'];
     }
-    if (OTP_MODE !== 'gmail') return [true, ''];
+    if (OTP_MODE !== 'gmail') return [false, "OTP_MODE di config.php harus 'gmail' atau 'relay'."];
     if (GMAIL_USER === '' || GMAIL_APP_PASSWORD === '') return [false, 'GMAIL_USER / GMAIL_APP_PASSWORD belum diisi di config.php.'];
 
     $sandi = str_replace(' ', '', GMAIL_APP_PASSWORD);
