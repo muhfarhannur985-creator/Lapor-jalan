@@ -15,10 +15,12 @@ const APP_TAGLINE = 'Lapor. Pantau. Tuntas.';
 
 // ---------- Database: XAMPP / Laragon (localhost) ----------
 // Untuk hosting InfinityFree, ganti dengan data dari menu MySQL Databases.
-const DB_HOST = 'localhost';
-const DB_NAME = 'laporjalan1';
-const DB_USER = 'root';
-const DB_PASS = '';
+// Di Railway dibaca dari variabel MYSQLHOST/MYSQLPORT/MYSQLDATABASE/MYSQLUSER/MYSQLPASSWORD.
+define('DB_HOST', getenv('MYSQLHOST') ?: 'localhost');
+define('DB_PORT', getenv('MYSQLPORT') ?: '3306');
+define('DB_NAME', getenv('MYSQLDATABASE') ?: 'laporjalan1');
+define('DB_USER', getenv('MYSQLUSER') ?: 'root');
+define('DB_PASS', getenv('MYSQLPASSWORD') ?: '');
 
 // ---------- Verifikasi Email / Gmail (OTP) ----------
 // Kode OTP hanya dikirim ke email, tidak pernah ditampilkan di layar. Pilih salah satu:
@@ -32,8 +34,9 @@ const RELAY_URL         = '';
 const RELAY_TOKEN       = '';
 
 // Mode 'gmail' saja (kosongkan kalau memakai 'relay').
-const GMAIL_USER        = '';
-const GMAIL_APP_PASSWORD = '';
+// Di Railway diisi lewat variabel GMAIL_USER dan GMAIL_APP_PASSWORD (jangan ditulis di file ini).
+define('GMAIL_USER', getenv('GMAIL_USER') ?: '');
+define('GMAIL_APP_PASSWORD', getenv('GMAIL_APP_PASSWORD') ?: '');
 const GMAIL_NAMA        = 'LaporJalan Makassar';   // nama pengirim yang tampil di kotak masuk
 const OTP_MASA_BERLAKU  = 300;                // detik (5 menit)
 const OTP_MAKS_SALAH    = 5;                  // salah kode maksimal per permintaan
@@ -51,7 +54,11 @@ function db(): PDO {
     static $pdo;
     if (!$pdo) {
         $opt = [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC];
-        $pdo = new PDO('mysql:host='.DB_HOST.';dbname='.DB_NAME.';charset=utf8mb4', DB_USER, DB_PASS, $opt);
+        $pdo = new PDO('mysql:host='.DB_HOST.';port='.DB_PORT.';dbname='.DB_NAME.';charset=utf8mb4', DB_USER, DB_PASS, $opt);
+        // Pasang skema otomatis pada database kosong (mis. database baru di Railway).
+        if (!$pdo->query("SHOW TABLES LIKE 'laporan'")->fetch()) {
+            $pdo->exec(file_get_contents(__DIR__.'/database.sql'));
+        }
     }
     return $pdo;
 }
